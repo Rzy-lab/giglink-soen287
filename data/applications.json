@@ -1,0 +1,50 @@
+[
+  {
+    "id": "app_201",
+    "listing_id": "lst_101",
+    "seeker_id": "usr_seek_1",
+    "seeker_name": "Alex Tremblay",
+    "contact_email": "alex@concordia.ca",
+    "availability": "Weekdays after 2 PM and weekends",
+    "pitch": "Second-year SOEN student with campus event setup and club fair experience.",
+    "status": "pending",
+    "applied_at": "2026-11-29T08:54:33.987553+00:00",
+    "responded_at": null
+  },
+  {
+    "id": "app_202",
+    "listing_id": "lst_102",
+    "seeker_id": "usr_seek_2",
+    "seeker_name": "Maya Patel",
+    "contact_email": "maya@concordia.ca",
+    "availability": "Mon/Wed/Fri mornings and Sunday afternoons",
+    "pitch": "Detail-oriented Concordia student familiar with Webster Library study room systems.",
+    "status": "pending",
+    "applied_at": "2026-11-17T06:54:33.987553+00:00",
+    "responded_at": null
+  },
+  {
+    "id": "app_203",
+    "listing_id": "lst_103",
+    "seeker_id": "usr_seek_1",
+    "seeker_name": "Alex Tremblay",
+    "contact_email": "alex@concordia.ca",
+    "availability": "Full-time weekdays 9 AM to 5 PM",
+    "pitch": "Experienced troubleshooting Windows, macOS, and campus network connectivity for students.",
+    "status": "pending",
+    "applied_at": "2026-11-15T08:54:33.987553+00:00",
+    "responded_at": null
+  },
+  {
+    "id": "app_204",
+    "listing_id": "lst_104",
+    "seeker_id": "usr_seek_2",
+    "seeker_name": "Maya Patel",
+    "contact_email": "maya@concordia.ca",
+    "availability": "All day Saturday starting 8 AM",
+    "pitch": "Reliable, punctual, and experienced helping classmates move apartments in Plateau.",
+    "status": "interview",
+    "applied_at": "2026-11-28T08:54:33.987553+00:00",
+    "responded_at": "2026-11-29T08:54:33.987553+00:00"
+  }
+]
