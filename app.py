@@ -1,5 +1,7 @@
+from datetime import timedelta
 import os
 from flask import Flask, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 from routes.applications import applications_bp
 from routes.auth import auth_bp
 from routes.listings import listings_bp
@@ -33,6 +35,7 @@ if not SECRET_KEY or not SECRET_KEY.strip():
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
+app.permanent_session_lifetime = timedelta(days=5)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
@@ -40,6 +43,15 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 app.register_blueprint(auth_bp)
 app.register_blueprint(listings_bp)
 app.register_blueprint(applications_bp)
+
+ERROR_MESSAGES = {
+    400: "Bad request",
+    401: "Authentication required",
+    403: "Forbidden",
+    404: "Resource not found",
+    405: "Method not allowed",
+    413: "Request payload too large",
+}
 
 
 @app.before_request
@@ -74,34 +86,11 @@ def health_check():
     return jsonify({"ok": True}), 200
 
 
-@app.errorhandler(400)
-def handle_400(err):
-    return jsonify({"error": "Bad request"}), 400
-
-
-@app.errorhandler(401)
-def handle_401(err):
-    return jsonify({"error": "Authentication required"}), 401
-
-
-@app.errorhandler(403)
-def handle_403(err):
-    return jsonify({"error": "Forbidden"}), 403
-
-
-@app.errorhandler(404)
-def handle_404(err):
-    return jsonify({"error": "Resource not found"}), 404
-
-
-@app.errorhandler(405)
-def handle_405(err):
-    return jsonify({"error": "Method not allowed"}), 405
-
-
-@app.errorhandler(413)
-def handle_413(err):
-    return jsonify({"error": "Request payload too large"}), 413
+@app.errorhandler(HTTPException)
+def handle_http_exception(err):
+    status_code = err.code or 500
+    message = ERROR_MESSAGES.get(status_code, err.description)
+    return jsonify({"error": message}), status_code
 
 
 @app.errorhandler(500)

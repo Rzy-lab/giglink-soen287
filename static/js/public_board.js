@@ -1,6 +1,6 @@
 window.addEventListener("DOMContentLoaded", async () => {
   let allListings = [];
-  let currentUser = await initNav();
+  const currentUser = await initNav();
 
   const searchInput = document.getElementById("filter-search");
   const typeSelect = document.getElementById("filter-type");
@@ -21,10 +21,10 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   function buildCountdownBadge(daysRemaining) {
     if (daysRemaining <= 2) {
-      const label =
-        daysRemaining === 1
-          ? "1 day left to respond!"
-          : `${daysRemaining} days left to respond!`;
+      let label = `${daysRemaining} days left to respond!`;
+      if (daysRemaining === 1) {
+        label = "1 day left to respond!";
+      }
       return createEl("span", "badge badge-urgent", label);
     }
     if (daysRemaining <= 5) {
@@ -99,12 +99,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     listingsGrid.replaceChildren();
 
     if (filtered.length === 0) {
-      const emptyBox = createEl(
-        "div",
-        "empty-state",
-        "No open listings match your current filters. Try clearing or adjusting your search."
+      listingsGrid.appendChild(
+        createEl(
+          "div",
+          "empty-state",
+          "No open listings match your current filters. Try clearing or adjusting your search."
+        )
       );
-      listingsGrid.appendChild(emptyBox);
       return;
     }
 
@@ -112,8 +113,12 @@ window.addEventListener("DOMContentLoaded", async () => {
       const card = createEl("article", "listing-card");
 
       const badges = createEl("div", "badge-row");
-      const typeClass = listing.listing_type === "gig" ? "badge badge-gig" : "badge badge-job";
-      const typeLabel = listing.listing_type === "gig" ? "Gig Bounty" : listing.category;
+      let typeClass = "badge badge-job";
+      let typeLabel = listing.category;
+      if (listing.listing_type === "gig") {
+        typeClass = "badge badge-gig";
+        typeLabel = "Gig Bounty";
+      }
       badges.appendChild(createEl("span", typeClass, typeLabel));
 
       if (listing.is_partner) {
@@ -139,10 +144,9 @@ window.addEventListener("DOMContentLoaded", async () => {
         signInBtn.setAttribute("href", "/auth");
         footer.appendChild(signInBtn);
       } else if (currentUser.role === "seeker") {
-        const applyBtn = createEl("button", "btn btn-primary btn-sm", "Apply Now");
-        applyBtn.type = "button";
-        applyBtn.addEventListener("click", () => openApplyModal(listing));
-        footer.appendChild(applyBtn);
+        footer.appendChild(
+          createButton("Apply Now", "btn btn-primary btn-sm", () => openApplyModal(listing))
+        );
       } else {
         footer.appendChild(createEl("span", "muted-text", "Employer View"));
       }
@@ -191,19 +195,9 @@ window.addEventListener("DOMContentLoaded", async () => {
     const availability = applyAvailability.value.trim();
     const pitch = applyPitch.value.trim();
 
-    if (!EMAIL_PATTERN.test(email)) {
-      showMessage("apply-error", "Please enter a valid contact email address.", true);
-      applyEmail.focus();
-      return;
-    }
-    if (availability.length < 3 || availability.length > 150) {
-      showMessage("apply-error", "Availability must be between 3 and 150 characters.", true);
-      applyAvailability.focus();
-      return;
-    }
-    if (pitch.length < 10 || pitch.length > 1000) {
-      showMessage("apply-error", "Your pitch must be between 10 and 1000 characters.", true);
-      applyPitch.focus();
+    const validationError = validateApplication(email, availability, pitch);
+    if (validationError) {
+      showMessage("apply-error", validationError, true);
       return;
     }
 

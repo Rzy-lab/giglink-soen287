@@ -42,10 +42,10 @@ function initEmployerDashboard() {
 
   function syncCategoryOptions(selectedType, preferredCategory) {
     categorySelect.replaceChildren();
-    const options =
-      selectedType === "gig"
-        ? ["One-Time Gig"]
-        : ["Full-Time", "Part-Time", "Casual"];
+    let options = ["Full-Time", "Part-Time", "Casual"];
+    if (selectedType === "gig") {
+      options = ["One-Time Gig"];
+    }
     options.forEach((optText) => {
       const opt = createEl("option", "", optText);
       opt.value = optText;
@@ -110,20 +110,20 @@ function initEmployerDashboard() {
         return;
       }
 
+      const responseChoices = [
+        { label: "Invite to Interview", status: "interview", cls: "btn btn-outline btn-sm" },
+        { label: "Accept", status: "accepted", cls: "btn btn-success btn-sm" },
+        { label: "Reject", status: "rejected", cls: "btn btn-danger btn-sm" },
+      ];
+
       apps.forEach((app) => {
         const box = createEl("div", "applicant-box");
 
         const topRow = createEl("div", "badge-row");
         topRow.appendChild(createEl("strong", "", app.seeker_name));
-        const statusClass =
-          app.status === "accepted"
-            ? "badge badge-ok"
-            : app.status === "interview"
-              ? "badge badge-student"
-              : app.status === "rejected"
-                ? "badge badge-expired"
-                : "badge badge-warn";
-        topRow.appendChild(createEl("span", statusClass, `Status: ${app.status}`));
+        topRow.appendChild(
+          createEl("span", statusBadgeClass(app.status), `Status: ${app.status}`)
+        );
         box.appendChild(topRow);
 
         box.appendChild(
@@ -136,30 +136,25 @@ function initEmployerDashboard() {
         box.appendChild(createEl("p", "card-desc", app.pitch));
 
         const actions = createEl("div", "button-row");
-        [
-          { label: "Invite to Interview", status: "interview", cls: "btn btn-outline btn-sm" },
-          { label: "Accept", status: "accepted", cls: "btn btn-success btn-sm" },
-          { label: "Reject", status: "rejected", cls: "btn btn-danger btn-sm" },
-        ].forEach((choice) => {
-          const btn = createEl("button", choice.cls, choice.label);
-          btn.type = "button";
-          btn.addEventListener("click", async () => {
-            try {
-              await apiRequest(`/api/applications/${app.id}/status`, {
-                method: "PATCH",
-                body: { status: choice.status },
-              });
-              showMessage(
-                "dashboard-message",
-                `Updated ${app.seeker_name}'s status to '${choice.status}'.`,
-                false
-              );
-              await loadMyListings(listingId);
-            } catch (err) {
-              showMessage("dashboard-message", err.message, true);
-            }
-          });
-          actions.appendChild(btn);
+        responseChoices.forEach((choice) => {
+          actions.appendChild(
+            createButton(choice.label, choice.cls, async () => {
+              try {
+                await apiRequest(`/api/applications/${app.id}/status`, {
+                  method: "PATCH",
+                  body: { status: choice.status },
+                });
+                showMessage(
+                  "dashboard-message",
+                  `Updated ${app.seeker_name}'s status to '${choice.status}'.`,
+                  false
+                );
+                await loadMyListings(listingId);
+              } catch (err) {
+                showMessage("dashboard-message", err.message, true);
+              }
+            })
+          );
         });
 
         box.appendChild(actions);
@@ -186,31 +181,33 @@ function initEmployerDashboard() {
 
       listings.forEach((listing) => {
         const isExpired = listing.status === "expired";
-        const card = createEl(
-          "article",
-          isExpired ? "item-card card-expired" : "item-card"
-        );
+        let cardClass = "item-card";
+        if (isExpired) {
+          cardClass = "item-card card-expired";
+        }
+        const card = createEl("article", cardClass);
 
         const badges = createEl("div", "badge-row");
         if (isExpired) {
           badges.appendChild(createEl("span", "badge badge-expired", "Auto-Removed (Expired)"));
         } else if (listing.status === "closed") {
-          badges.appendChild(createEl("span", "badge badge-job", "Closed"));
+          badges.appendChild(createEl("span", statusBadgeClass("closed"), "Closed"));
         } else {
-          const cdClass =
-            listing.days_remaining <= 2 ? "badge badge-urgent" : "badge badge-ok";
+          let cdClass = "badge badge-ok";
+          if (listing.days_remaining <= 2) {
+            cdClass = "badge badge-urgent";
+          }
           badges.appendChild(
             createEl("span", cdClass, `Open · ${listing.days_remaining}d left`)
           );
         }
 
-        badges.appendChild(
-          createEl(
-            "span",
-            listing.listing_type === "gig" ? "badge badge-gig" : "badge badge-job",
-            listing.category
-          )
-        );
+        let categoryClass = "badge badge-job";
+        if (listing.listing_type === "gig") {
+          categoryClass = "badge badge-gig";
+        }
+        badges.appendChild(createEl("span", categoryClass, listing.category));
+
         if (listing.is_partner) {
           badges.appendChild(createEl("span", "badge badge-partner", "Concordia Partner"));
         }
@@ -235,68 +232,59 @@ function initEmployerDashboard() {
         const drawer = createEl("div", "applicants-drawer hidden");
         const btnRow = createEl("div", "button-row");
 
-        const viewAppsBtn = createEl(
-          "button",
-          "btn btn-primary btn-sm",
-          "View Applicants"
+        btnRow.appendChild(
+          createButton("View Applicants", "btn btn-primary btn-sm", async () => {
+            if (drawer.classList.contains("hidden")) {
+              drawer.classList.remove("hidden");
+              await renderApplicantsInto(drawer, listing.id);
+            } else {
+              drawer.classList.add("hidden");
+            }
+          })
         );
-        viewAppsBtn.type = "button";
-        viewAppsBtn.addEventListener("click", async () => {
-          const willOpen = drawer.classList.contains("hidden");
-          if (willOpen) {
-            drawer.classList.remove("hidden");
-            await renderApplicantsInto(drawer, listing.id);
-          } else {
-            drawer.classList.add("hidden");
-          }
-        });
-        btnRow.appendChild(viewAppsBtn);
 
         if (!isExpired) {
-          const editBtn = createEl("button", "btn btn-outline btn-sm", "Edit");
-          editBtn.type = "button";
-          editBtn.addEventListener("click", () => startEditListing(listing));
-          btnRow.appendChild(editBtn);
+          btnRow.appendChild(
+            createButton("Edit", "btn btn-outline btn-sm", () => startEditListing(listing))
+          );
 
-          const nextStatus = listing.status === "open" ? "closed" : "open";
-          const toggleLabel =
-            listing.status === "open" ? "Close Listing" : "Re-open Listing";
-          const toggleBtn = createEl("button", "btn btn-outline btn-sm", toggleLabel);
-          toggleBtn.type = "button";
-          toggleBtn.addEventListener("click", async () => {
+          let nextStatus = "open";
+          let toggleLabel = "Re-open Listing";
+          if (listing.status === "open") {
+            nextStatus = "closed";
+            toggleLabel = "Close Listing";
+          }
+
+          btnRow.appendChild(
+            createButton(toggleLabel, "btn btn-outline btn-sm", async () => {
+              try {
+                await apiRequest(`/api/listings/${listing.id}`, {
+                  method: "PUT",
+                  body: { status: nextStatus },
+                });
+                showMessage("dashboard-message", `Listing marked as '${nextStatus}'.`, false);
+                await loadMyListings();
+              } catch (err) {
+                showMessage("dashboard-message", err.message, true);
+              }
+            })
+          );
+        }
+
+        btnRow.appendChild(
+          createButton("Delete", "btn btn-danger btn-sm", async () => {
             try {
-              await apiRequest(`/api/listings/${listing.id}`, {
-                method: "PUT",
-                body: { status: nextStatus },
-              });
-              showMessage(
-                "dashboard-message",
-                `Listing marked as '${nextStatus}'.`,
-                false
-              );
+              await apiRequest(`/api/listings/${listing.id}`, { method: "DELETE" });
+              if (editIdInput.value === listing.id) {
+                resetListingForm();
+              }
+              showMessage("dashboard-message", "Listing deleted.", false);
               await loadMyListings();
             } catch (err) {
               showMessage("dashboard-message", err.message, true);
             }
-          });
-          btnRow.appendChild(toggleBtn);
-        }
-
-        const deleteBtn = createEl("button", "btn btn-danger btn-sm", "Delete");
-        deleteBtn.type = "button";
-        deleteBtn.addEventListener("click", async () => {
-          try {
-            await apiRequest(`/api/listings/${listing.id}`, { method: "DELETE" });
-            if (editIdInput.value === listing.id) {
-              resetListingForm();
-            }
-            showMessage("dashboard-message", "Listing deleted.", false);
-            await loadMyListings();
-          } catch (err) {
-            showMessage("dashboard-message", err.message, true);
-          }
-        });
-        btnRow.appendChild(deleteBtn);
+          })
+        );
 
         card.appendChild(btnRow);
         card.appendChild(drawer);
@@ -397,17 +385,15 @@ function initSeekerDashboard() {
         const card = createEl("article", "item-card");
 
         const badges = createEl("div", "badge-row");
-        const statusClass =
-          app.status === "accepted"
-            ? "badge badge-ok"
-            : app.status === "interview"
-              ? "badge badge-student"
-              : app.status === "rejected"
-                ? "badge badge-expired"
-                : "badge badge-warn";
-        badges.appendChild(createEl("span", statusClass, `Application: ${app.status}`));
         badges.appendChild(
-          createEl("span", "badge badge-job", `Listing: ${app.listing_status}`)
+          createEl("span", statusBadgeClass(app.status), `Application: ${app.status}`)
+        );
+        badges.appendChild(
+          createEl(
+            "span",
+            statusBadgeClass(app.listing_status),
+            `Listing: ${app.listing_status}`
+          )
         );
         card.appendChild(badges);
 
@@ -419,71 +405,44 @@ function initSeekerDashboard() {
             `${app.employer_name} · ${app.pay} · Contact: ${app.contact_email}`
           )
         );
-        card.appendChild(
-          createEl("p", "card-meta", `Availability: ${app.availability}`)
-        );
+        card.appendChild(createEl("p", "card-meta", `Availability: ${app.availability}`));
         card.appendChild(createEl("p", "card-desc", app.pitch));
 
         const editBox = createEl("div", "inline-edit-box hidden");
         const btnRow = createEl("div", "button-row");
 
         if (app.status === "pending") {
-          const editToggleBtn = createEl(
-            "button",
-            "btn btn-outline btn-sm",
-            "Edit Pending Application"
-          );
-          editToggleBtn.type = "button";
-
           const editForm = createEl("form", "");
           editForm.noValidate = true;
 
-          const emailId = `edit-email-${app.id}`;
-          const availId = `edit-avail-${app.id}`;
-          const pitchId = `edit-pitch-${app.id}`;
-
-          const emailGroup = createEl("div", "form-group");
-          const emailLabel = createEl("label", "", "Contact Email");
-          emailLabel.setAttribute("for", emailId);
           const emailInput = createEl("input", "");
           emailInput.type = "email";
-          emailInput.id = emailId;
+          emailInput.id = `edit-email-${app.id}`;
           emailInput.value = app.contact_email;
-          emailGroup.appendChild(emailLabel);
-          emailGroup.appendChild(emailInput);
 
-          const availGroup = createEl("div", "form-group");
-          const availLabel = createEl("label", "", "Availability");
-          availLabel.setAttribute("for", availId);
           const availInput = createEl("input", "");
           availInput.type = "text";
-          availInput.id = availId;
+          availInput.id = `edit-avail-${app.id}`;
           availInput.value = app.availability;
-          availGroup.appendChild(availLabel);
-          availGroup.appendChild(availInput);
 
-          const pitchGroup = createEl("div", "form-group");
-          const pitchLabel = createEl("label", "", "Pitch");
-          pitchLabel.setAttribute("for", pitchId);
           const pitchInput = createEl("textarea", "");
-          pitchInput.id = pitchId;
+          pitchInput.id = `edit-pitch-${app.id}`;
           pitchInput.rows = 3;
           pitchInput.value = app.pitch;
-          pitchGroup.appendChild(pitchLabel);
-          pitchGroup.appendChild(pitchInput);
 
           const editActions = createEl("div", "button-row");
           const saveBtn = createEl("button", "btn btn-primary btn-sm", "Save Update");
           saveBtn.type = "submit";
-          const cancelBtn = createEl("button", "btn btn-outline btn-sm", "Cancel");
-          cancelBtn.type = "button";
-          cancelBtn.addEventListener("click", () => editBox.classList.add("hidden"));
           editActions.appendChild(saveBtn);
-          editActions.appendChild(cancelBtn);
+          editActions.appendChild(
+            createButton("Cancel", "btn btn-outline btn-sm", () => {
+              editBox.classList.add("hidden");
+            })
+          );
 
-          editForm.appendChild(emailGroup);
-          editForm.appendChild(availGroup);
-          editForm.appendChild(pitchGroup);
+          editForm.appendChild(createField("Contact Email", emailInput));
+          editForm.appendChild(createField("Availability", availInput));
+          editForm.appendChild(createField("Pitch", pitchInput));
           editForm.appendChild(editActions);
 
           editForm.addEventListener("submit", async (event) => {
@@ -492,19 +451,13 @@ function initSeekerDashboard() {
             const updatedAvail = availInput.value.trim();
             const updatedPitch = pitchInput.value.trim();
 
-            if (!EMAIL_PATTERN.test(updatedEmail)) {
-              showMessage("dashboard-message", "Please provide a valid contact email.", true);
-              emailInput.focus();
-              return;
-            }
-            if (updatedAvail.length < 3 || updatedAvail.length > 150) {
-              showMessage("dashboard-message", "Availability must be 3 to 150 characters.", true);
-              availInput.focus();
-              return;
-            }
-            if (updatedPitch.length < 10 || updatedPitch.length > 1000) {
-              showMessage("dashboard-message", "Pitch must be 10 to 1000 characters.", true);
-              pitchInput.focus();
+            const validationError = validateApplication(
+              updatedEmail,
+              updatedAvail,
+              updatedPitch
+            );
+            if (validationError) {
+              showMessage("dashboard-message", validationError, true);
               return;
             }
 
@@ -525,28 +478,24 @@ function initSeekerDashboard() {
           });
 
           editBox.appendChild(editForm);
-          editToggleBtn.addEventListener("click", () => {
-            editBox.classList.toggle("hidden");
-          });
-          btnRow.appendChild(editToggleBtn);
+          btnRow.appendChild(
+            createButton("Edit Pending Application", "btn btn-outline btn-sm", () => {
+              editBox.classList.toggle("hidden");
+            })
+          );
         }
 
-        const withdrawBtn = createEl(
-          "button",
-          "btn btn-danger btn-sm",
-          "Withdraw Application"
+        btnRow.appendChild(
+          createButton("Withdraw Application", "btn btn-danger btn-sm", async () => {
+            try {
+              await apiRequest(`/api/applications/${app.id}`, { method: "DELETE" });
+              showMessage("dashboard-message", "Application withdrawn.", false);
+              await loadMyApplications();
+            } catch (err) {
+              showMessage("dashboard-message", err.message, true);
+            }
+          })
         );
-        withdrawBtn.type = "button";
-        withdrawBtn.addEventListener("click", async () => {
-          try {
-            await apiRequest(`/api/applications/${app.id}`, { method: "DELETE" });
-            showMessage("dashboard-message", "Application withdrawn.", false);
-            await loadMyApplications();
-          } catch (err) {
-            showMessage("dashboard-message", err.message, true);
-          }
-        });
-        btnRow.appendChild(withdrawBtn);
 
         card.appendChild(btnRow);
         card.appendChild(editBox);

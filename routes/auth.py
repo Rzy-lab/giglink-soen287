@@ -17,9 +17,9 @@ def register():
         return jsonify({"error": str(err)}), 400
 
     users = read_json("users.json")
-    existing_emails = {u.get("email", "").lower() for u in users}
-    if cleaned["email"] in existing_emails:
-        return jsonify({"error": "An account with this email already exists."}), 409
+    for existing_user in users:
+        if existing_user.get("email", "").lower() == cleaned["email"]:
+            return jsonify({"error": "An account with this email already exists."}), 409
 
     new_user = {
         "id": f"usr_{uuid.uuid4().hex[:10]}",
@@ -34,6 +34,7 @@ def register():
 
     public_user = safe_user(new_user)
     session.clear()
+    session.permanent = True
     session["user"] = public_user
     return jsonify({"user": public_user}), 201
 
@@ -58,6 +59,7 @@ def login():
 
     public_user = safe_user(matched_user)
     session.clear()
+    session.permanent = True
     session["user"] = public_user
     return jsonify({"user": public_user}), 200
 

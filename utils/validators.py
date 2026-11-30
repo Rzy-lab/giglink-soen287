@@ -1,6 +1,3 @@
-import re
-
-EMAIL_REGEX = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 ALLOWED_ROLES = {"employer", "seeker"}
 ALLOWED_LISTING_TYPES = {"job", "gig"}
 ALLOWED_JOB_CATEGORIES = {"Full-Time", "Part-Time", "Casual"}
@@ -19,19 +16,33 @@ def _require_str(data: dict, field: str, label: str, min_len: int, max_len: int)
     return cleaned
 
 
+def _require_email(data: dict, field: str) -> str:
+    raw_email = data.get(field)
+    if not isinstance(raw_email, str):
+        raise ValueError("Email is required.")
+    email = raw_email.strip().lower()
+    if not email or len(email) > 120:
+        raise ValueError("Please provide a valid email address.")
+    for ch in email:
+        if ch.isspace():
+            raise ValueError("Please provide a valid email address.")
+    if email.count("@") != 1:
+        raise ValueError("Please provide a valid email address.")
+    local, domain = email.split("@")
+    if not local or not domain or "." not in domain:
+        raise ValueError("Please provide a valid email address.")
+    if domain.startswith(".") or domain.endswith(".") or ".." in domain:
+        raise ValueError("Please provide a valid email address.")
+    return email
+
+
 def validate_registration(data: dict) -> dict:
     """Validate user registration fields and return normalized values."""
     if not isinstance(data, dict):
         raise ValueError("Request body must be a JSON object.")
 
     name = _require_str(data, "name", "Name", 2, 80)
-
-    raw_email = data.get("email")
-    if not isinstance(raw_email, str):
-        raise ValueError("Email is required.")
-    email = raw_email.strip().lower()
-    if not email or len(email) > 120 or not EMAIL_REGEX.match(email):
-        raise ValueError("Please provide a valid email address.")
+    email = _require_email(data, "email")
 
     password = data.get("password")
     if not isinstance(password, str) or len(password) < 8 or len(password) > 100:
@@ -67,7 +78,8 @@ def validate_login(data: dict) -> dict:
     }
 
 
-def _validate_category_for_type(listing_type: str, category: str) -> None:
+def validate_category_for_type(listing_type: str, category: str) -> None:
+    """Ensure category matches the allowed options for job vs. gig."""
     if listing_type == "job" and category not in ALLOWED_JOB_CATEGORIES:
         raise ValueError("Regular jobs must use category Full-Time, Part-Time, or Casual.")
     if listing_type == "gig" and category not in ALLOWED_GIG_CATEGORIES:
@@ -100,7 +112,7 @@ def validate_listing(data: dict, is_update: bool = False) -> dict:
         result["category"] = raw_cat.strip()
 
     if "listing_type" in result and "category" in result:
-        _validate_category_for_type(result["listing_type"], result["category"])
+        validate_category_for_type(result["listing_type"], result["category"])
 
     if not is_update or "pay" in data:
         result["pay"] = _require_str(data, "pay", "Pay", 2, 60)
@@ -136,14 +148,7 @@ def validate_application(data: dict, is_update: bool = False) -> dict:
     if not is_update:
         result["listing_id"] = _require_str(data, "listing_id", "Listing ID", 2, 64)
 
-    raw_email = data.get("contact_email")
-    if not isinstance(raw_email, str):
-        raise ValueError("Contact email is required.")
-    contact_email = raw_email.strip().lower()
-    if not contact_email or len(contact_email) > 120 or not EMAIL_REGEX.match(contact_email):
-        raise ValueError("Please provide a valid contact email address.")
-    result["contact_email"] = contact_email
-
+    result["contact_email"] = _require_email(data, "contact_email")
     result["availability"] = _require_str(data, "availability", "Availability", 3, 150)
     result["pitch"] = _require_str(data, "pitch", "Pitch", 10, 1000)
 

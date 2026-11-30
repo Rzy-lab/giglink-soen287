@@ -1,16 +1,20 @@
 from datetime import datetime, timezone
 import uuid
 from flask import Blueprint, jsonify, request, session
-from utils.auth_helpers import role_required
-from utils.file_store import read_json, write_json
+from utils.auth_helpers import employer_required, seeker_required
+from utils.file_store import find_by_id, read_json, write_json
 from utils.ghost_check import enforce_two_week_rule
 from utils.validators import validate_application, validate_application_status
 
 applications_bp = Blueprint("applications", __name__)
 
 
+def _get_applied_at(item: dict) -> str:
+    return item.get("applied_at", "")
+
+
 @applications_bp.post("/api/applications")
-@role_required("seeker")
+@seeker_required
 def submit_application():
     user = session["user"]
     listings = enforce_two_week_rule()
@@ -21,12 +25,7 @@ def submit_application():
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
-    target_listing = None
-    for item in listings:
-        if item.get("id") == cleaned["listing_id"]:
-            target_listing = item
-            break
-
+    target_listing = find_by_id(listings, cleaned["listing_id"])
     if not target_listing:
         return jsonify({"error": "Listing not found."}), 404
 
@@ -60,17 +59,16 @@ def submit_application():
 
 
 @applications_bp.get("/api/applications/mine")
-@role_required("seeker")
+@seeker_required
 def get_my_applications():
     user = session["user"]
     listings = enforce_two_week_rule()
-    listing_map = {lst.get("id"): lst for lst in listings}
-
     applications = read_json("applications.json")
+
     mine = []
     for app in applications:
         if app.get("seeker_id") == user["id"]:
-            parent = listing_map.get(app.get("listing_id"), {})
+            parent = find_by_id(listings, app.get("listing_id")) or {}
             enriched = dict(app)
             enriched["listing_title"] = parent.get("title", "Removed Listing")
             enriched["employer_name"] = parent.get("employer_name", "Unknown Employer")
@@ -79,22 +77,17 @@ def get_my_applications():
             enriched["location"] = parent.get("location", "")
             mine.append(enriched)
 
-    mine.sort(key=lambda item: item.get("applied_at", ""), reverse=True)
+    mine.sort(key=_get_applied_at, reverse=True)
     return jsonify({"applications": mine}), 200
 
 
 @applications_bp.put("/api/applications/<app_id>")
-@role_required("seeker")
+@seeker_required
 def update_my_application(app_id: str):
     user = session["user"]
     applications = read_json("applications.json")
 
-    target = None
-    for app in applications:
-        if app.get("id") == app_id:
-            target = app
-            break
-
+    target = find_by_id(applications, app_id)
     if not target:
         return jsonify({"error": "Application not found."}), 404
 
@@ -119,41 +112,34 @@ def update_my_application(app_id: str):
 
 
 @applications_bp.delete("/api/applications/<app_id>")
-@role_required("seeker")
+@seeker_required
 def withdraw_my_application(app_id: str):
     user = session["user"]
     applications = read_json("applications.json")
 
-    target = None
-    for app in applications:
-        if app.get("id") == app_id:
-            target = app
-            break
-
+    target = find_by_id(applications, app_id)
     if not target:
         return jsonify({"error": "Application not found."}), 404
 
     if target.get("seeker_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your application."}), 403
 
-    remaining = [app for app in applications if app.get("id") != app_id]
+    remaining = []
+    for app in applications:
+        if app.get("id") != app_id:
+            remaining.append(app)
     write_json("applications.json", remaining)
 
     return jsonify({"message": "Application withdrawn"}), 200
 
 
 @applications_bp.get("/api/listings/<listing_id>/applications")
-@role_required("employer")
+@employer_required
 def get_listing_applications(listing_id: str):
     user = session["user"]
     listings = enforce_two_week_rule()
 
-    target_listing = None
-    for item in listings:
-        if item.get("id") == listing_id:
-            target_listing = item
-            break
-
+    target_listing = find_by_id(listings, listing_id)
     if not target_listing:
         return jsonify({"error": "Listing not found."}), 404
 
@@ -161,30 +147,27 @@ def get_listing_applications(listing_id: str):
         return jsonify({"error": "Forbidden: not your listing."}), 403
 
     applications = read_json("applications.json")
-    for_listing = [app for app in applications if app.get("listing_id") == listing_id]
-    for_listing.sort(key=lambda item: item.get("applied_at", ""), reverse=True)
+    for_listing = []
+    for app in applications:
+        if app.get("listing_id") == listing_id:
+            for_listing.append(app)
+    for_listing.sort(key=_get_applied_at, reverse=True)
 
     return jsonify({"applications": for_listing}), 200
 
 
 @applications_bp.patch("/api/applications/<app_id>/status")
-@role_required("employer")
+@employer_required
 def respond_to_application(app_id: str):
     user = session["user"]
     listings = enforce_two_week_rule()
-    listing_map = {lst.get("id"): lst for lst in listings}
-
     applications = read_json("applications.json")
-    target_app = None
-    for app in applications:
-        if app.get("id") == app_id:
-            target_app = app
-            break
 
+    target_app = find_by_id(applications, app_id)
     if not target_app:
         return jsonify({"error": "Application not found."}), 404
 
-    parent_listing = listing_map.get(target_app.get("listing_id"))
+    parent_listing = find_by_id(listings, target_app.get("listing_id"))
     if not parent_listing:
         return jsonify({"error": "Parent listing not found."}), 404
 

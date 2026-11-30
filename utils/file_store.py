@@ -11,7 +11,9 @@ def read_json(filename: str) -> list:
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, list) else []
+            if isinstance(data, list):
+                return data
+            return []
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
@@ -22,3 +24,11 @@ def write_json(filename: str, data: list) -> None:
     path = os.path.join(DATA_DIR, filename)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+
+
+def find_by_id(records: list, record_id: str):
+    """Return the first dict in records whose 'id' matches record_id, or None."""
+    for item in records:
+        if item.get("id") == record_id:
+            return item
+    return None

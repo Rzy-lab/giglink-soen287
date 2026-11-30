@@ -19,37 +19,18 @@ window.addEventListener("DOMContentLoaded", async () => {
   const regConfirm = document.getElementById("reg-confirm");
 
   function switchTab(mode) {
+    const isLogin = mode === "login";
     showMessage("auth-message", "");
-    if (mode === "login") {
-      tabLogin.classList.add("active");
-      tabLogin.setAttribute("aria-selected", "true");
-      tabRegister.classList.remove("active");
-      tabRegister.setAttribute("aria-selected", "false");
-      loginForm.classList.remove("hidden");
-      registerForm.classList.add("hidden");
-    } else {
-      tabRegister.classList.add("active");
-      tabRegister.setAttribute("aria-selected", "true");
-      tabLogin.classList.remove("active");
-      tabLogin.setAttribute("aria-selected", "false");
-      registerForm.classList.remove("hidden");
-      loginForm.classList.add("hidden");
-    }
+    tabLogin.classList.toggle("active", isLogin);
+    tabLogin.setAttribute("aria-selected", String(isLogin));
+    tabRegister.classList.toggle("active", !isLogin);
+    tabRegister.setAttribute("aria-selected", String(!isLogin));
+    loginForm.classList.toggle("hidden", !isLogin);
+    registerForm.classList.toggle("hidden", isLogin);
   }
 
   tabLogin.addEventListener("click", () => switchTab("login"));
   tabRegister.addEventListener("click", () => switchTab("register"));
-
-  function syncPasswordValidity() {
-    if (regConfirm.value && regPassword.value !== regConfirm.value) {
-      regConfirm.setCustomValidity("Passwords do not match.");
-    } else {
-      regConfirm.setCustomValidity("");
-    }
-  }
-
-  regPassword.addEventListener("input", syncPasswordValidity);
-  regConfirm.addEventListener("input", syncPasswordValidity);
 
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -58,7 +39,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
 
-    if (!EMAIL_PATTERN.test(email)) {
+    if (!isValidEmail(email)) {
       showMessage("auth-message", "Please enter a valid email address.", true);
       loginEmail.focus();
       return;
@@ -96,7 +77,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       regName.focus();
       return;
     }
-    if (!EMAIL_PATTERN.test(email)) {
+    if (!isValidEmail(email)) {
       showMessage("auth-message", "Please enter a valid email address.", true);
       regEmail.focus();
       return;
@@ -106,7 +87,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       regPassword.focus();
       return;
     }
-    syncPasswordValidity();
     if (password !== confirmVal) {
       showMessage("auth-message", "Passwords do not match.", true);
       regConfirm.focus();

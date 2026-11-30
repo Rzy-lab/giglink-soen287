@@ -31,29 +31,47 @@ def safe_user(user: dict) -> dict:
     }
 
 
+def _check_auth(required_role=None):
+    """Verify session login and optional role; return an error response tuple or None."""
+    user = session.get("user")
+    if not user:
+        return jsonify({"error": "Authentication required"}), 401
+    if required_role is not None and user.get("role") != required_role:
+        return jsonify({"error": "Forbidden: insufficient role"}), 403
+    return None
+
+
 def login_required(f):
     """Ensure a signed-in user exists in the Flask session."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if not session.get("user"):
-            return jsonify({"error": "Authentication required"}), 401
+        auth_error = _check_auth()
+        if auth_error is not None:
+            return auth_error
         return f(*args, **kwargs)
 
     return decorated_function
 
 
-def role_required(required_role: str):
-    """Ensure a signed-in user exists and has the exact required role."""
-    def decorator(f):
-        @wraps(f)
-        def decorated_function(*args, **kwargs):
-            user = session.get("user")
-            if not user:
-                return jsonify({"error": "Authentication required"}), 401
-            if user.get("role") != required_role:
-                return jsonify({"error": "Forbidden: insufficient role"}), 403
-            return f(*args, **kwargs)
+def employer_required(f):
+    """Ensure a signed-in employer exists in the Flask session."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        auth_error = _check_auth("employer")
+        if auth_error is not None:
+            return auth_error
+        return f(*args, **kwargs)
 
-        return decorated_function
+    return decorated_function
 
-    return decorator
+
+def seeker_required(f):
+    """Ensure a signed-in job seeker exists in the Flask session."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        auth_error = _check_auth("seeker")
+        if auth_error is not None:
+            return auth_error
+        return f(*args, **kwargs)
+
+    return decorated_function

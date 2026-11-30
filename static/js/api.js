@@ -1,4 +1,55 @@
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STATUS_BADGE_MAP = {
+  open: "badge badge-ok",
+  pending: "badge badge-warn",
+  interview: "badge badge-student",
+  accepted: "badge badge-ok",
+  rejected: "badge badge-expired",
+  closed: "badge badge-job",
+  expired: "badge badge-expired",
+};
+
+function isValidEmail(rawEmail) {
+  if (typeof rawEmail !== "string") {
+    return false;
+  }
+  const email = rawEmail.trim();
+  if (!email || email.length > 120) {
+    return false;
+  }
+  if (email.includes(" ") || email.includes("\t") || email.includes("\n")) {
+    return false;
+  }
+  const parts = email.split("@");
+  if (parts.length !== 2) {
+    return false;
+  }
+  const local = parts[0];
+  const domain = parts[1];
+  if (!local || !domain || !domain.includes(".")) {
+    return false;
+  }
+  if (domain.startsWith(".") || domain.endsWith(".") || domain.includes("..")) {
+    return false;
+  }
+  return true;
+}
+
+function statusBadgeClass(status) {
+  return STATUS_BADGE_MAP[status] || "badge badge-job";
+}
+
+function validateApplication(contactEmail, availability, pitch) {
+  if (!isValidEmail(contactEmail)) {
+    return "Please enter a valid contact email address.";
+  }
+  if (availability.length < 3 || availability.length > 150) {
+    return "Availability must be between 3 and 150 characters.";
+  }
+  if (pitch.length < 10 || pitch.length > 1000) {
+    return "Pitch must be between 10 and 1000 characters.";
+  }
+  return null;
+}
 
 function createEl(tag, className, text) {
   const el = document.createElement(tag);
@@ -9,6 +60,26 @@ function createEl(tag, className, text) {
     el.textContent = String(text);
   }
   return el;
+}
+
+function createButton(label, className, onClick) {
+  const btn = createEl("button", className, label);
+  btn.type = "button";
+  if (typeof onClick === "function") {
+    btn.addEventListener("click", onClick);
+  }
+  return btn;
+}
+
+function createField(labelText, inputElement) {
+  const wrapper = createEl("div", "form-group");
+  const label = createEl("label", "", labelText);
+  if (inputElement && inputElement.id) {
+    label.setAttribute("for", inputElement.id);
+  }
+  wrapper.appendChild(label);
+  wrapper.appendChild(inputElement);
+  return wrapper;
 }
 
 async function apiRequest(url, options = {}) {

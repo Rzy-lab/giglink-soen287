@@ -1,34 +1,44 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 from flask import Blueprint, jsonify, request, session
-from utils.auth_helpers import role_required
-from utils.file_store import read_json, write_json
+from utils.auth_helpers import employer_required
+from utils.file_store import find_by_id, read_json, write_json
 from utils.ghost_check import RESPONSE_WINDOW_DAYS, enforce_two_week_rule
-from utils.validators import ALLOWED_GIG_CATEGORIES, ALLOWED_JOB_CATEGORIES, validate_listing
+from utils.validators import validate_category_for_type, validate_listing
 
 listings_bp = Blueprint("listings", __name__, url_prefix="/api/listings")
+
+
+def _get_posted_at(item: dict) -> str:
+    return item.get("posted_at", "")
 
 
 @listings_bp.get("")
 def list_open_listings():
     all_listings = enforce_two_week_rule()
-    open_listings = [lst for lst in all_listings if lst.get("status") == "open"]
-    open_listings.sort(key=lambda item: item.get("posted_at", ""), reverse=True)
+    open_listings = []
+    for lst in all_listings:
+        if lst.get("status") == "open":
+            open_listings.append(lst)
+    open_listings.sort(key=_get_posted_at, reverse=True)
     return jsonify({"listings": open_listings}), 200
 
 
 @listings_bp.get("/mine")
-@role_required("employer")
+@employer_required
 def list_my_listings():
     user = session["user"]
     all_listings = enforce_two_week_rule()
-    mine = [lst for lst in all_listings if lst.get("employer_id") == user["id"]]
-    mine.sort(key=lambda item: item.get("posted_at", ""), reverse=True)
+    mine = []
+    for lst in all_listings:
+        if lst.get("employer_id") == user["id"]:
+            mine.append(lst)
+    mine.sort(key=_get_posted_at, reverse=True)
     return jsonify({"listings": mine}), 200
 
 
 @listings_bp.post("")
-@role_required("employer")
+@employer_required
 def create_listing():
     user = session["user"]
     data = request.get_json(silent=True) or {}
@@ -67,18 +77,13 @@ def create_listing():
 
 
 @listings_bp.put("/<listing_id>")
-@role_required("employer")
+@employer_required
 def update_listing(listing_id: str):
     user = session["user"]
     enforce_two_week_rule()
 
     listings = read_json("listings.json")
-    target = None
-    for item in listings:
-        if item.get("id") == listing_id:
-            target = item
-            break
-
+    target = find_by_id(listings, listing_id)
     if not target:
         return jsonify({"error": "Listing not found."}), 404
 
@@ -91,60 +96,44 @@ def update_listing(listing_id: str):
     data = request.get_json(silent=True) or {}
     try:
         cleaned = validate_listing(data, is_update=True)
+        effective_type = cleaned.get("listing_type", target.get("listing_type"))
+        effective_category = cleaned.get("category", target.get("category"))
+        validate_category_for_type(effective_type, effective_category)
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
-    effective_type = cleaned.get("listing_type", target.get("listing_type"))
-    effective_category = cleaned.get("category", target.get("category"))
-    if effective_type == "job" and effective_category not in ALLOWED_JOB_CATEGORIES:
-        return jsonify({"error": "Regular jobs must use category Full-Time, Part-Time, or Casual."}), 400
-    if effective_type == "gig" and effective_category not in ALLOWED_GIG_CATEGORIES:
-        return jsonify({"error": "Gigs must use category One-Time Gig."}), 400
-
-    allowed_fields = (
-        "title",
-        "description",
-        "listing_type",
-        "category",
-        "pay",
-        "location",
-        "student_friendly",
-        "status",
-    )
-    for key in allowed_fields:
-        if key in cleaned:
-            target[key] = cleaned[key]
-
+    target.update(cleaned)
     write_json("listings.json", listings)
 
     refreshed = enforce_two_week_rule()
-    updated_view = next((x for x in refreshed if x.get("id") == listing_id), dict(target))
+    updated_view = find_by_id(refreshed, listing_id) or dict(target)
     return jsonify({"listing": updated_view}), 200
 
 
 @listings_bp.delete("/<listing_id>")
-@role_required("employer")
+@employer_required
 def delete_listing(listing_id: str):
     user = session["user"]
     listings = read_json("listings.json")
 
-    target = None
-    for item in listings:
-        if item.get("id") == listing_id:
-            target = item
-            break
-
+    target = find_by_id(listings, listing_id)
     if not target:
         return jsonify({"error": "Listing not found."}), 404
 
     if target.get("employer_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your listing."}), 403
 
-    remaining_listings = [item for item in listings if item.get("id") != listing_id]
+    remaining_listings = []
+    for item in listings:
+        if item.get("id") != listing_id:
+            remaining_listings.append(item)
     write_json("listings.json", remaining_listings)
 
     applications = read_json("applications.json")
-    remaining_apps = [app for app in applications if app.get("listing_id") != listing_id]
+    remaining_apps = []
+    for app in applications:
+        if app.get("listing_id") != listing_id:
+            remaining_apps.append(app)
     if len(remaining_apps) != len(applications):
         write_json("applications.json", remaining_apps)
 

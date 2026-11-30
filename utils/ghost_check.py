@@ -23,15 +23,20 @@ def enforce_two_week_rule() -> list[dict]:
 
     for listing in listings:
         listing_id = listing.get("id")
-        pending_apps = [
-            app
-            for app in applications
-            if app.get("listing_id") == listing_id and app.get("status") == "pending"
-        ]
+        pending_apps = []
+        for app in applications:
+            if app.get("listing_id") == listing_id and app.get("status") == "pending":
+                pending_apps.append(app)
+
         pending_count = len(pending_apps)
 
         if pending_apps:
-            anchor = min(parse_iso(app["applied_at"]) for app in pending_apps)
+            oldest = parse_iso(pending_apps[0]["applied_at"])
+            for app in pending_apps[1:]:
+                candidate = parse_iso(app["applied_at"])
+                if candidate < oldest:
+                    oldest = candidate
+            anchor = oldest
         else:
             anchor = parse_iso(listing["posted_at"])
 
