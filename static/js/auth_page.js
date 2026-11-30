@@ -1,10 +1,15 @@
+// File role: Controls `/auth` (`auth.html`) — switches between Sign In / Register tabs and submits credentials.
+
+// `window.addEventListener("DOMContentLoaded", ...)` = browser command waiting until HTML finishes loading.
 window.addEventListener("DOMContentLoaded", async () => {
+  // Custom var `existingUser`: if already logged in, redirect straight to `/dashboard`.
   const existingUser = await initNav();
   if (existingUser) {
     window.location.href = "/dashboard";
     return;
   }
 
+  // Custom vars below store references to HTML buttons, forms, and inputs looked up by `id` via `document.getElementById`:
   const tabLogin = document.getElementById("tab-login");
   const tabRegister = document.getElementById("tab-register");
   const loginForm = document.getElementById("login-form");
@@ -18,7 +23,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   const regPassword = document.getElementById("reg-password");
   const regConfirm = document.getElementById("reg-confirm");
 
+  // Toggles active tab styling and shows either `#login-form` or `#register-form`.
   function switchTab(mode) {
+    // Custom var `isLogin` (boolean); `.classList.toggle` & `.setAttribute` are built-in DOM commands.
     const isLogin = mode === "login";
     showMessage("auth-message", "");
     tabLogin.classList.toggle("active", isLogin);
@@ -32,15 +39,19 @@ window.addEventListener("DOMContentLoaded", async () => {
   tabLogin.addEventListener("click", () => switchTab("login"));
   tabRegister.addEventListener("click", () => switchTab("register"));
 
+  // Handles Sign In form submission (`POST /api/auth/login`).
   loginForm.addEventListener("submit", async (event) => {
+    // `event.preventDefault()` = browser command stopping default full-page HTML form reload.
     event.preventDefault();
     showMessage("auth-message", "");
 
+    // Custom vars: `email` & `password` read from `.value` of the two login inputs.
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
 
     if (!isValidEmail(email)) {
       showMessage("auth-message", "Please enter a valid email address.", true);
+      // `.focus()` = browser command placing the user's cursor inside the invalid input.
       loginEmail.focus();
       return;
     }
@@ -61,10 +72,12 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  // Handles Create Account form submission (`POST /api/auth/register`).
   registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     showMessage("auth-message", "");
 
+    // Custom vars: `name`, `email`, `password`, `confirmVal`, `selectedRoleEl` (checked radio via `.querySelector`), `role`.
     const name = regName.value.trim();
     const email = regEmail.value.trim();
     const password = regPassword.value;

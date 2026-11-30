@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- File role: Sign In & Registration Page (`/auth`) — wired to `api.js` + `auth_page.js`. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+  <!-- Shared site `<header>` and `<nav>` bar. -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
@@ -28,6 +30,7 @@
       <h1 id="auth-heading" class="auth-title">Welcome to GigLink</h1>
       <p class="muted-text">Sign in to manage listings or track your applications.</p>
 
+      <!-- Mode switcher tabs (`#tab-login` / `#tab-register`) controlled by `switchTab()` in `auth_page.js`. -->
       <div class="tab-bar" role="tablist" aria-label="Authentication mode">
         <button type="button" id="tab-login" class="tab-btn active" aria-selected="true">Sign In</button>
         <button type="button" id="tab-register" class="tab-btn" aria-selected="false">Create Account</button>
@@ -35,6 +38,7 @@
 
       <div id="auth-message" class="alert hidden" role="alert"></div>
 
+      <!-- Sign In Form (`POST /api/auth/login`) -->
       <form id="login-form" novalidate>
         <div class="form-group">
           <label for="login-email">Email Address</label>
@@ -49,6 +53,7 @@
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
       </form>
 
+      <!-- Registration Form (`POST /api/auth/register`, initially hidden via `class="hidden"`) -->
       <form id="register-form" class="hidden" novalidate>
         <div class="form-group">
           <label for="reg-name">Full Name or Organization Name</label>
@@ -70,6 +75,7 @@
           <input type="password" id="reg-confirm" required minlength="8" maxlength="100" autocomplete="new-password" placeholder="Re-enter your password">
         </div>
 
+        <!-- Semantic `<fieldset>` + `<legend>` grouping the two account role radio buttons (`name="role"`). -->
         <fieldset class="role-fieldset">
           <legend>Choose Your Account Role</legend>
           <div class="radio-option">
@@ -86,6 +92,7 @@
       </form>
     </section>
 
+    <!-- Quick-reference box showing pre-seeded accounts from `seed.py` for convenient demoing. -->
     <aside class="demo-accounts-box" aria-labelledby="demo-accounts-title">
       <h2 id="demo-accounts-title">Seeded Demo Accounts</h2>
       <p class="muted-text">Pre-loaded Concordia &amp; Montreal accounts for testing:</p>

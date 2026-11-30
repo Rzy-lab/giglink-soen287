@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- File role: Public Landing Board (`/`) — viewable without logging in; wired to `api.js` + `public_board.js`. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+  <!-- Semantic `<header>` + `<nav>`: `id="nav-*"` hooks are custom IDs toggled by `initNav()` in `api.js`. -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
@@ -24,6 +26,7 @@
   </header>
 
   <main class="container main-content">
+    <!-- Hero banner explaining GigLink's 14-day anti-ghost-job rule. -->
     <section class="hero" aria-labelledby="hero-heading">
       <h1 id="hero-heading">Skip Ghost Jobs. Find Real Work &amp; Campus Gigs.</h1>
       <p class="hero-subtitle">
@@ -32,8 +35,10 @@
       </p>
     </section>
 
+    <!-- Accessible alert banner (`role="alert"` is an HTML accessibility attribute; `id="board-message"` is our custom JS hook). -->
     <div id="board-message" class="alert hidden" role="alert"></div>
 
+    <!-- Live DOM Filter Bar: `<label for="...">` links each label to its matching `<input>`/`<select>` `id`. -->
     <section class="filter-panel" aria-label="Filter open listings">
       <div class="filter-grid">
         <div class="form-group">
@@ -78,8 +83,10 @@
       <p id="results-count" class="results-count" aria-live="polite">Loading open positions...</p>
     </section>
 
+    <!-- Dynamic Listings Container: populated with `<article>` cards by `renderListings()` in `public_board.js`. -->
     <section id="listings-grid" class="listings-grid" aria-live="polite" aria-label="Open listings"></section>
 
+    <!-- Apply Overlay Modal (`class="hidden"` until a logged-in seeker clicks "Apply Now"). -->
     <section id="apply-panel" class="modal-backdrop hidden" aria-labelledby="apply-panel-title">
       <div class="modal-card">
         <h2 id="apply-panel-title">Apply to Position</h2>
@@ -140,6 +147,7 @@
     </div>
   </footer>
 
+  <!-- External JS scripts (no inline JS attributes anywhere in HTML). -->
   <script src="/static/js/api.js"></script>
   <script src="/static/js/public_board.js"></script>
 </body>

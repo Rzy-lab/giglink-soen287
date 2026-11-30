@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- File role: Authenticated Role Dashboard (`/dashboard`) — wired to `api.js` + `dashboard.js`. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+  <!-- Shared site `<header>` and `<nav>` bar. -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-group">
@@ -24,6 +26,7 @@
   </header>
 
   <main class="container main-content">
+    <!-- Welcome Banner updated dynamically with the logged-in user's name and role. -->
     <section class="dashboard-banner" aria-labelledby="dashboard-heading">
       <div>
         <h1 id="dashboard-heading">Dashboard</h1>
@@ -34,6 +37,7 @@
 
     <div id="dashboard-message" class="alert hidden" role="alert"></div>
 
+    <!-- Employer Area (`#employer-section`): revealed ONLY when `currentUser.role === "employer"`. -->
     <section id="employer-section" class="hidden" aria-label="Employer management area">
       <div class="dashboard-card">
         <h2 id="listing-form-title">Post a New Job or Gig</h2>
@@ -41,6 +45,7 @@
 
         <div id="listing-form-error" class="alert alert-error hidden" role="alert"></div>
 
+        <!-- Create / Edit Listing Form (`#listing-edit-id` is empty on Create, or holds a listing ID on Edit). -->
         <form id="listing-form" novalidate>
           <input type="hidden" id="listing-edit-id">
 
@@ -97,12 +102,14 @@
         </form>
       </div>
 
+      <!-- Populated with the employer's own listings + applicant drawers by `loadMyListings()`. -->
       <section class="section-block" aria-labelledby="my-listings-heading">
         <h2 id="my-listings-heading">My Posted Listings</h2>
         <div id="employer-listings-list" class="stack-list"></div>
       </section>
     </section>
 
+    <!-- Job Seeker Area (`#seeker-section`): revealed ONLY when `currentUser.role === "seeker"`. -->
     <section id="seeker-section" class="hidden" aria-label="Job seeker applications area">
       <section class="section-block" aria-labelledby="my-apps-heading">
         <h2 id="my-apps-heading">My Submitted Applications</h2>

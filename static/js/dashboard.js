@@ -1,10 +1,14 @@
+// File role: Controls `/dashboard` (`dashboard.html`) — shows either Employer CRUD or Seeker CRUD based on `currentUser.role`.
+
 window.addEventListener("DOMContentLoaded", async () => {
+  // Custom var `currentUser`: redirects unauthenticated visitors to `/auth` if `null`.
   const currentUser = await initNav();
   if (!currentUser) {
     window.location.href = "/auth";
     return;
   }
 
+  // Custom DOM element vars for the page banner and role-specific dashboard sections:
   const heading = document.getElementById("dashboard-heading");
   const subtitle = document.getElementById("dashboard-subtitle");
   const employerSection = document.getElementById("employer-section");
@@ -25,7 +29,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
+// ============================================================================
+// Part 1: Employer Dashboard (Create/Edit/Close/Delete Listings & Respond to Applicants)
+// ============================================================================
 function initEmployerDashboard() {
+  // Custom DOM element vars for the Employer Create/Edit Listing form and listing container:
   const listingForm = document.getElementById("listing-form");
   const formTitle = document.getElementById("listing-form-title");
   const editIdInput = document.getElementById("listing-edit-id");
@@ -40,7 +48,9 @@ function initEmployerDashboard() {
   const cancelEditBtn = document.getElementById("lst-cancel-edit-btn");
   const listingsContainer = document.getElementById("employer-listings-list");
 
+  // Updates `#lst-category` `<option>` items whenever `#lst-type` switches between `"job"` and `"gig"`.
   function syncCategoryOptions(selectedType, preferredCategory) {
+    // Custom vars: `options` (allowed category list), `optText` (loop string), `opt` (`<option>` DOM node).
     categorySelect.replaceChildren();
     let options = ["Full-Time", "Part-Time", "Casual"];
     if (selectedType === "gig") {
@@ -60,6 +70,7 @@ function initEmployerDashboard() {
     syncCategoryOptions(typeSelect.value);
   });
 
+  // Resets the Employer form back to "Post a New Job or Gig" create mode.
   function resetListingForm() {
     editIdInput.value = "";
     formTitle.textContent = "Post a New Job or Gig";
@@ -75,6 +86,7 @@ function initEmployerDashboard() {
     showMessage("listing-form-error", "");
   }
 
+  // Loads an existing `listing` object's values into the form for editing (`PUT`).
   function startEditListing(listing) {
     editIdInput.value = listing.id;
     formTitle.textContent = `Editing Listing: ${listing.title}`;
@@ -88,13 +100,16 @@ function initEmployerDashboard() {
     descInput.value = listing.description;
     studentCheckbox.checked = Boolean(listing.student_friendly);
     showMessage("listing-form-error", "");
+    // `.scrollIntoView` = built-in browser DOM command scrolling smoothly up to the form.
     listingForm.scrollIntoView({ behavior: "smooth" });
     titleInput.focus();
   }
 
   cancelEditBtn.addEventListener("click", resetListingForm);
 
+  // Fetches applicants for `listingId` (`GET /api/listings/<id>/applications`) and renders response buttons.
   async function renderApplicantsInto(drawerEl, listingId) {
+    // `drawerEl` = custom container `<div>` inside the listing card; `apps` = custom array of applicant objects.
     drawerEl.replaceChildren();
     drawerEl.appendChild(createEl("p", "muted-text", "Loading applicants..."));
 
@@ -110,12 +125,14 @@ function initEmployerDashboard() {
         return;
       }
 
+      // Custom array `responseChoices`: config list for the 3 employer decision buttons.
       const responseChoices = [
         { label: "Invite to Interview", status: "interview", cls: "btn btn-outline btn-sm" },
         { label: "Accept", status: "accepted", cls: "btn btn-success btn-sm" },
         { label: "Reject", status: "rejected", cls: "btn btn-danger btn-sm" },
       ];
 
+      // Loop over each `app` object (`app` = placeholder loop var):
       apps.forEach((app) => {
         const box = createEl("div", "applicant-box");
 
@@ -136,6 +153,7 @@ function initEmployerDashboard() {
         box.appendChild(createEl("p", "card-desc", app.pitch));
 
         const actions = createEl("div", "button-row");
+        // `choice` = placeholder loop var creating each status button (`PATCH /api/applications/<id>/status`):
         responseChoices.forEach((choice) => {
           actions.appendChild(
             createButton(choice.label, choice.cls, async () => {
@@ -166,8 +184,10 @@ function initEmployerDashboard() {
     }
   }
 
+  // Loads employer's own listings (`GET /api/listings/mine`), including grayed-out `expired` ones.
   async function loadMyListings(expandedListingId = null) {
     try {
+      // Custom vars: `data` (API reply), `listings` (employer's listing array).
       const data = await apiRequest("/api/listings/mine");
       const listings = data.listings || [];
       listingsContainer.replaceChildren();
@@ -179,7 +199,9 @@ function initEmployerDashboard() {
         return;
       }
 
+      // Loop over each `listing` (`listing` = placeholder loop var):
       listings.forEach((listing) => {
+        // Custom vars: `isExpired`, `cardClass`, `card`, `badges`, `drawer`, `btnRow`.
         const isExpired = listing.status === "expired";
         let cardClass = "item-card";
         if (isExpired) {
@@ -243,11 +265,13 @@ function initEmployerDashboard() {
           })
         );
 
+        // Non-expired listings can be edited or toggled between `"open"` and `"closed"`:
         if (!isExpired) {
           btnRow.appendChild(
             createButton("Edit", "btn btn-outline btn-sm", () => startEditListing(listing))
           );
 
+          // Custom vars: `nextStatus` & `toggleLabel` switch button behavior based on current status.
           let nextStatus = "open";
           let toggleLabel = "Re-open Listing";
           if (listing.status === "open") {
@@ -300,10 +324,12 @@ function initEmployerDashboard() {
     }
   }
 
+  // Handles Create (`POST /api/listings`) or Edit (`PUT /api/listings/<id>`) form submission.
   listingForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     showMessage("listing-form-error", "");
 
+    // Custom object `payload`: collects form input values matching backend JSON keys.
     const payload = {
       title: titleInput.value.trim(),
       pay: payInput.value.trim(),
@@ -335,6 +361,7 @@ function initEmployerDashboard() {
       return;
     }
 
+    // Custom var `editingId`: non-empty when editing an existing listing, empty string when creating new.
     const editingId = editIdInput.value;
     try {
       if (editingId) {
@@ -361,11 +388,17 @@ function initEmployerDashboard() {
   loadMyListings();
 }
 
+// ============================================================================
+// Part 2: Job Seeker Dashboard (View Statuses, Edit Pending Apps, Withdraw Apps)
+// ============================================================================
 function initSeekerDashboard() {
+  // Custom DOM var `appsContainer`: target container `#seeker-applications-list`.
   const appsContainer = document.getElementById("seeker-applications-list");
 
+  // Loads seeker's own applications (`GET /api/applications/mine`) and renders Edit/Withdraw controls.
   async function loadMyApplications() {
     try {
+      // Custom vars: `data` (API reply), `apps` (seeker's application array).
       const data = await apiRequest("/api/applications/mine");
       const apps = data.applications || [];
       appsContainer.replaceChildren();
@@ -381,6 +414,7 @@ function initSeekerDashboard() {
         return;
       }
 
+      // Loop over each `app` object (`app` = placeholder loop var):
       apps.forEach((app) => {
         const card = createEl("article", "item-card");
 
@@ -411,7 +445,9 @@ function initSeekerDashboard() {
         const editBox = createEl("div", "inline-edit-box hidden");
         const btnRow = createEl("div", "button-row");
 
+        // Seekers can edit their application ONLY while `app.status === "pending"`:
         if (app.status === "pending") {
+          // Custom DOM vars for the inline edit `<form>` and its 3 inputs (`emailInput`, `availInput`, `pitchInput`):
           const editForm = createEl("form", "");
           editForm.noValidate = true;
 
@@ -447,6 +483,7 @@ function initSeekerDashboard() {
 
           editForm.addEventListener("submit", async (event) => {
             event.preventDefault();
+            // Custom vars: trimmed strings from the 3 edit inputs + `validationError` check.
             const updatedEmail = emailInput.value.trim();
             const updatedAvail = availInput.value.trim();
             const updatedPitch = pitchInput.value.trim();

@@ -1,7 +1,11 @@
+// File role: Controls `/` (`index.html`) — loads open listings, filters live in the DOM, renders countdowns, and submits applications.
+
 window.addEventListener("DOMContentLoaded", async () => {
+  // Custom state vars: `allListings` (cached array from `/api/listings`), `currentUser` (logged-in user or null).
   let allListings = [];
   const currentUser = await initNav();
 
+  // Custom DOM element vars for the live filter controls and listing grid:
   const searchInput = document.getElementById("filter-search");
   const typeSelect = document.getElementById("filter-type");
   const categorySelect = document.getElementById("filter-category");
@@ -10,6 +14,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   const resultsCount = document.getElementById("results-count");
   const listingsGrid = document.getElementById("listings-grid");
 
+  // Custom DOM element vars for the popup Apply modal panel:
   const applyPanel = document.getElementById("apply-panel");
   const applySummary = document.getElementById("apply-listing-summary");
   const applyForm = document.getElementById("apply-form");
@@ -19,7 +24,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   const applyPitch = document.getElementById("apply-pitch");
   const applyCancelBtn = document.getElementById("apply-cancel-btn");
 
+  // Builds the 14-day response countdown `<span>` badge (red <=2d, amber <=5d, green >5d).
   function buildCountdownBadge(daysRemaining) {
+    // `daysRemaining` = custom number input; `label` = custom text string.
     if (daysRemaining <= 2) {
       let label = `${daysRemaining} days left to respond!`;
       if (daysRemaining === 1) {
@@ -33,6 +40,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     return createEl("span", "badge badge-ok", `${daysRemaining} days left to respond`);
   }
 
+  // Opens the Apply modal pre-filled for `listing` (or redirects guests to `/auth`).
   function openApplyModal(listing) {
     if (!currentUser) {
       window.location.href = "/auth";
@@ -57,17 +65,21 @@ window.addEventListener("DOMContentLoaded", async () => {
     applyAvailability.focus();
   }
 
+  // Hides the Apply modal and clears any previous modal error banner.
   function closeApplyModal() {
     applyPanel.classList.add("hidden");
     showMessage("apply-error", "");
   }
 
+  // Dynamic Client-Side Feature: filters `allListings` in memory and rebuilds `#listings-grid` with zero page reload.
   function renderListings() {
+    // Custom filter vars read from current form control `.value` / `.checked` states:
     const query = searchInput.value.trim().toLowerCase();
     const selectedType = typeSelect.value;
     const selectedCategory = categorySelect.value;
     const studentOnly = studentCheckbox.checked;
 
+    // `filtered` = custom array; `.filter((item) => ...)` = JS array method keeping items that return `true`.
     const filtered = allListings.filter((item) => {
       if (selectedType && item.listing_type !== selectedType) {
         return false;
@@ -79,6 +91,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         return false;
       }
       if (query) {
+        // Custom var `haystack`: combined searchable text joined with `.join(" ")`.
         const haystack = [
           item.title,
           item.description,
@@ -96,6 +109,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
 
     resultsCount.textContent = `Showing ${filtered.length} of ${allListings.length} verified open listing(s)`;
+    // `.replaceChildren()` = built-in browser DOM command clearing all old child cards safely.
     listingsGrid.replaceChildren();
 
     if (filtered.length === 0) {
@@ -109,7 +123,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    // Loop over each `listing` object (`listing` = placeholder loop var) and build an `<article>` card:
     filtered.forEach((listing) => {
+      // Custom DOM node vars: `card`, `badges`, `typeClass`, `typeLabel`, `footer`, `signInBtn`.
       const card = createEl("article", "listing-card");
 
       const badges = createEl("div", "badge-row");
@@ -156,6 +172,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  // Fetches open listings from `GET /api/listings` and triggers `renderListings()`.
   async function loadOpenListings() {
     try {
       const data = await apiRequest("/api/listings");
@@ -167,6 +184,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  // Wire live filter listeners (`"input"` fires on every keystroke; `"change"` fires on dropdown/checkbox updates):
   searchInput.addEventListener("input", renderListings);
   typeSelect.addEventListener("change", renderListings);
   categorySelect.addEventListener("change", renderListings);
@@ -187,10 +205,12 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  // Handles submitting a new application (`POST /api/applications`) from the modal form.
   applyForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     showMessage("apply-error", "");
 
+    // Custom vars: `email`, `availability`, `pitch`, and `validationError` (from `api.js` helper).
     const email = applyEmail.value.trim();
     const availability = applyAvailability.value.trim();
     const pitch = applyPitch.value.trim();

@@ -1,12 +1,15 @@
+# File role: Standalone script (`python seed.py`) that resets `data/*.json` with realistic Concordia demo records.
 from datetime import datetime, timedelta, timezone
 from utils.auth_helpers import hash_password
 from utils.file_store import write_json
 
 
+# Builds fresh demo users, listings, and applications anchored to today's UTC clock so countdowns always work live.
 def seed() -> None:
-    """Populate users.json, listings.json, and applications.json with Concordia demo data."""
+    # Custom var `now`: current UTC time via Python's `datetime.now(timezone.utc)`; `timedelta` shifts dates backward.
     now = datetime.now(timezone.utc)
 
+    # Custom list `users`: 2 employers and 2 student seekers (all passwords hashed via `hash_password`).
     users = [
         {
             "id": "usr_emp_1",
@@ -42,6 +45,7 @@ def seed() -> None:
         },
     ]
 
+    # Custom list `listings`: 6 positions (`lst_102` = 1 day left warning; `lst_103` = >14 days old, auto-expires!).
     listings = [
         {
             "id": "lst_101",
@@ -141,6 +145,7 @@ def seed() -> None:
         },
     ]
 
+    # Custom list `applications`: 4 sample applications (`app_202` = 13d+2h pending; `app_203` = 15d pending).
     applications = [
         {
             "id": "app_201",
@@ -192,6 +197,7 @@ def seed() -> None:
         },
     ]
 
+    # Save all three lists into `data/users.json`, `data/listings.json`, and `data/applications.json`.
     write_json("users.json", users)
     write_json("listings.json", listings)
     write_json("applications.json", applications)

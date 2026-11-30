@@ -1,3 +1,6 @@
+// File role: Shared frontend helpers loaded on all 3 pages (email/form checks, safe DOM builders, `fetch` wrapper, navbar).
+
+// Custom constant `STATUS_BADGE_MAP`: maps status strings to CSS badge class names defined in `style.css`.
 const STATUS_BADGE_MAP = {
   open: "badge badge-ok",
   pending: "badge badge-warn",
@@ -8,7 +11,10 @@ const STATUS_BADGE_MAP = {
   expired: "badge badge-expired",
 };
 
+// Checks email format using plain JS string methods (matches backend `_require_email` rules).
 function isValidEmail(rawEmail) {
+  // Custom vars: `rawEmail` (input), `email` (trimmed), `parts` (split array), `local` & `domain`.
+  // JS built-ins: `typeof`, `.trim()`, `.includes()`, `.split()`, `.startsWith()`, `.endsWith()`.
   if (typeof rawEmail !== "string") {
     return false;
   }
@@ -34,11 +40,14 @@ function isValidEmail(rawEmail) {
   return true;
 }
 
+// Looks up the CSS badge class for a status string (defaults to `"badge badge-job"` if unknown).
 function statusBadgeClass(status) {
   return STATUS_BADGE_MAP[status] || "badge badge-job";
 }
 
+// Validates seeker application fields; returns an error message string if invalid, or `null` if valid.
 function validateApplication(contactEmail, availability, pitch) {
+  // `contactEmail`, `availability`, `pitch` = custom string parameters passed in from the form.
   if (!isValidEmail(contactEmail)) {
     return "Please enter a valid contact email address.";
   }
@@ -51,7 +60,10 @@ function validateApplication(contactEmail, availability, pitch) {
   return null;
 }
 
+// Safe DOM helper: creates an HTML tag and assigns `.textContent` so user text is NEVER parsed as executable HTML (XSS-safe).
 function createEl(tag, className, text) {
+  // Custom vars: `tag` (e.g. "div"), `className` (CSS class), `text` (plain text), `el` (new DOM node).
+  // Browser DOM commands: `document.createElement()`, `el.className`, `el.textContent`.
   const el = document.createElement(tag);
   if (className) {
     el.className = className;
@@ -62,7 +74,9 @@ function createEl(tag, className, text) {
   return el;
 }
 
+// Helper: builds a `<button type="button">` with CSS class `className` and wires up its `"click"` handler `onClick`.
 function createButton(label, className, onClick) {
+  // Custom var `btn`: button element; `.type` & `.addEventListener("click", ...)` are browser DOM commands.
   const btn = createEl("button", className, label);
   btn.type = "button";
   if (typeof onClick === "function") {
@@ -71,7 +85,9 @@ function createButton(label, className, onClick) {
   return btn;
 }
 
+// Helper: wraps a `<label>` + input element inside a `<div class="form-group">`, linking `for` to `inputElement.id`.
 function createField(labelText, inputElement) {
+  // Custom vars: `wrapper` (container div), `label` (label node); `.setAttribute` & `.appendChild` = DOM commands.
   const wrapper = createEl("div", "form-group");
   const label = createEl("label", "", labelText);
   if (inputElement && inputElement.id) {
@@ -82,7 +98,10 @@ function createField(labelText, inputElement) {
   return wrapper;
 }
 
+// Shared HTTP helper: sends JSON requests to Flask (with session cookie) and throws `Error` on 4xx/5xx responses.
 async function apiRequest(url, options = {}) {
+  // Custom var `fetchOptions`: config object passed into browser's built-in `fetch(url, fetchOptions)`.
+  // `method`, `credentials: "same-origin"`, `headers`, and `body` are standard browser `fetch` option keys.
   const fetchOptions = {
     method: options.method || "GET",
     credentials: "same-origin",
@@ -91,9 +110,11 @@ async function apiRequest(url, options = {}) {
 
   if (options.body !== undefined) {
     fetchOptions.headers["Content-Type"] = "application/json";
+    // `JSON.stringify` = built-in JS command converting a JS object into a JSON string.
     fetchOptions.body = JSON.stringify(options.body);
   }
 
+  // Custom vars: `response` (HTTP reply from Flask), `payload` (parsed JSON body), `err` (JS Error object).
   const response = await fetch(url, fetchOptions);
   let payload = {};
   try {
@@ -111,7 +132,9 @@ async function apiRequest(url, options = {}) {
   return payload;
 }
 
+// Shows or hides an alert banner (`elementId`) with green success or red error styling.
 function showMessage(elementId, text, isError = true) {
+  // Custom var `el`: target alert element found via browser's `document.getElementById`; `.classList` edits CSS classes.
   const el = document.getElementById(elementId);
   if (!el) {
     return;
@@ -126,7 +149,9 @@ function showMessage(elementId, text, isError = true) {
   el.classList.add(isError ? "alert-error" : "alert-success");
 }
 
+// Checks `/api/auth/me` on page load, updates top navbar links/buttons, and returns `currentUser` (or `null`).
 async function initNav() {
+  // Custom vars: `dashLink`, `userBadge`, `authLink`, `logoutBtn` hold navbar DOM elements; `currentUser` = user object.
   const dashLink = document.getElementById("nav-dashboard");
   const userBadge = document.getElementById("nav-user-badge");
   const authLink = document.getElementById("nav-auth-link");
@@ -155,6 +180,7 @@ async function initNav() {
         } catch (logoutErr) {
           // Proceed to home page regardless
         }
+        // `window.location.href` = browser command to navigate to another URL.
         window.location.href = "/";
       });
     }

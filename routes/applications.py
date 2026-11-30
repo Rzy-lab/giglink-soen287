@@ -1,3 +1,4 @@
+# File role: Applications API Blueprint — seeker apply/edit/withdraw + employer view/respond with 403 isolation.
 from datetime import datetime, timezone
 import uuid
 from flask import Blueprint, jsonify, request, session
@@ -6,16 +7,20 @@ from utils.file_store import find_by_id, read_json, write_json
 from utils.ghost_check import enforce_two_week_rule
 from utils.validators import validate_application, validate_application_status
 
+# `applications_bp` = custom Blueprint var (uses full `/api/...` route paths below).
 applications_bp = Blueprint("applications", __name__)
 
 
+# Sort helper: returns `"applied_at"` timestamp string so `.sort(key=_get_applied_at)` orders newest first.
 def _get_applied_at(item: dict) -> str:
     return item.get("applied_at", "")
 
 
+# POST `/api/applications` (Seeker only): submits an application to an open listing (blocks duplicates with 409).
 @applications_bp.post("/api/applications")
 @seeker_required
 def submit_application():
+    # Custom vars: `user` (logged-in seeker), `listings` (freshly checked listings), `data`/`cleaned` (form input).
     user = session["user"]
     listings = enforce_two_week_rule()
 
@@ -25,6 +30,7 @@ def submit_application():
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
+    # Custom var `target_listing`: verify listing exists (404) and is still `"open"` (400 if closed/expired).
     target_listing = find_by_id(listings, cleaned["listing_id"])
     if not target_listing:
         return jsonify({"error": "Listing not found."}), 404
@@ -32,6 +38,7 @@ def submit_application():
     if target_listing.get("status") != "open":
         return jsonify({"error": "Cannot apply to a closed or expired listing."}), 400
 
+    # Duplicate guard (`existing` = loop placeholder): reject if this seeker already applied to this `listing_id`.
     applications = read_json("applications.json")
     for existing in applications:
         if (
@@ -40,6 +47,7 @@ def submit_application():
         ):
             return jsonify({"error": "You have already applied to this listing."}), 409
 
+    # Custom var `new_app`: takes `seeker_id` & `seeker_name` strictly from `session["user"]`, never from request JSON.
     new_app = {
         "id": f"app_{uuid.uuid4().hex[:10]}",
         "listing_id": cleaned["listing_id"],
@@ -58,6 +66,7 @@ def submit_application():
     return jsonify({"application": new_app}), 201
 
 
+# GET `/api/applications/mine` (Seeker only): returns ONLY the logged-in seeker's applications with listing info attached.
 @applications_bp.get("/api/applications/mine")
 @seeker_required
 def get_my_applications():
@@ -65,6 +74,7 @@ def get_my_applications():
     listings = enforce_two_week_rule()
     applications = read_json("applications.json")
 
+    # Custom vars: `mine` (seeker's own apps), `app` (loop var), `parent` (matching listing dict), `enriched` (merged copy).
     mine = []
     for app in applications:
         if app.get("seeker_id") == user["id"]:
@@ -81,9 +91,11 @@ def get_my_applications():
     return jsonify({"applications": mine}), 200
 
 
+# PUT `/api/applications/<app_id>` (Seeker only): edits a seeker's own application while status is still `"pending"`.
 @applications_bp.put("/api/applications/<app_id>")
 @seeker_required
 def update_my_application(app_id: str):
+    # `app_id` = URL parameter; `target` = custom var holding the application dict from `applications.json`.
     user = session["user"]
     applications = read_json("applications.json")
 
@@ -91,6 +103,7 @@ def update_my_application(app_id: str):
     if not target:
         return jsonify({"error": "Application not found."}), 404
 
+    # Security check (IDOR defense): block Seeker B from editing Seeker A's application.
     if target.get("seeker_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your application."}), 403
 
@@ -111,6 +124,7 @@ def update_my_application(app_id: str):
     return jsonify({"application": target}), 200
 
 
+# DELETE `/api/applications/<app_id>` (Seeker only): withdraws (deletes) the seeker's own application.
 @applications_bp.delete("/api/applications/<app_id>")
 @seeker_required
 def withdraw_my_application(app_id: str):
@@ -121,9 +135,11 @@ def withdraw_my_application(app_id: str):
     if not target:
         return jsonify({"error": "Application not found."}), 404
 
+    # Security check (IDOR defense): block Seeker B from deleting Seeker A's application.
     if target.get("seeker_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your application."}), 403
 
+    # Custom var `remaining`: new list keeping every application except `app_id`.
     remaining = []
     for app in applications:
         if app.get("id") != app_id:
@@ -133,6 +149,7 @@ def withdraw_my_application(app_id: str):
     return jsonify({"message": "Application withdrawn"}), 200
 
 
+# GET `/api/listings/<listing_id>/applications` (Employer only): lists applicants ONLY if this employer owns `listing_id`.
 @applications_bp.get("/api/listings/<listing_id>/applications")
 @employer_required
 def get_listing_applications(listing_id: str):
@@ -143,9 +160,11 @@ def get_listing_applications(listing_id: str):
     if not target_listing:
         return jsonify({"error": "Listing not found."}), 404
 
+    # Security check (IDOR defense): Employer B gets 403 Forbidden if they request Employer A's applicant list.
     if target_listing.get("employer_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your listing."}), 403
 
+    # Custom var `for_listing`: collects applications belonging to `listing_id`.
     applications = read_json("applications.json")
     for_listing = []
     for app in applications:
@@ -156,6 +175,7 @@ def get_listing_applications(listing_id: str):
     return jsonify({"applications": for_listing}), 200
 
 
+# PATCH `/api/applications/<app_id>/status` (Employer only): sets status to `interview`, `accepted`, or `rejected`.
 @applications_bp.patch("/api/applications/<app_id>/status")
 @employer_required
 def respond_to_application(app_id: str):
@@ -163,6 +183,7 @@ def respond_to_application(app_id: str):
     listings = enforce_two_week_rule()
     applications = read_json("applications.json")
 
+    # Custom vars: `target_app` (application dict) and `parent_listing` (the listing it belongs to).
     target_app = find_by_id(applications, app_id)
     if not target_app:
         return jsonify({"error": "Application not found."}), 404
@@ -171,9 +192,11 @@ def respond_to_application(app_id: str):
     if not parent_listing:
         return jsonify({"error": "Parent listing not found."}), 404
 
+    # Security check (IDOR defense): verify the logged-in employer owns `parent_listing`.
     if parent_listing.get("employer_id") != user["id"]:
         return jsonify({"error": "Forbidden: not your listing."}), 403
 
+    # Custom var `new_status`: validated decision (`"interview"`, `"accepted"`, or `"rejected"`).
     data = request.get_json(silent=True) or {}
     try:
         new_status = validate_application_status(data)

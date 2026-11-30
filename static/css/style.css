@@ -1,3 +1,6 @@
+/* File role: Shared stylesheet for all 3 pages (desktop Flexbox/Grid layout + 600px mobile responsive rules). */
+
+/* `:root` holds our custom `--*` CSS theme variables (referenced below via CSS's built-in `var(--name)`). */
 :root {
   --burgundy: #801b2b;
   --burgundy-dark: #5f121f;
@@ -23,6 +26,7 @@
   --shadow: 0 2px 8px rgba(24, 36, 54, 0.06);
 }
 
+/* Base page reset & sticky-footer flex column layout */
 * {
   box-sizing: border-box;
 }
@@ -38,6 +42,7 @@ body {
   flex-direction: column;
 }
 
+/* Custom utility class `.hidden`: toggled by JS (`classList.add/remove/toggle("hidden")`) to hide/show sections. */
 .hidden {
   display: none !important;
 }
@@ -125,7 +130,7 @@ body {
   border-radius: 6px;
 }
 
-/* Hero */
+/* Hero Banner */
 .hero {
   background: linear-gradient(135deg, var(--navy) 0%, var(--burgundy) 100%);
   color: #ffffff;
@@ -148,7 +153,7 @@ body {
   font-size: 1rem;
 }
 
-/* Filter Bar */
+/* Public Board Filter Bar (4-column CSS Grid on desktop, 1-column on mobile) */
 .filter-panel {
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -178,7 +183,7 @@ body {
   color: var(--muted);
 }
 
-/* Forms & Controls */
+/* Forms & Accessible Input Controls */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -249,7 +254,7 @@ textarea:focus {
   gap: 0.9rem;
 }
 
-/* Buttons */
+/* Reusable Button Styles */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -331,7 +336,7 @@ textarea:focus {
   margin-top: 0.5rem;
 }
 
-/* Alerts */
+/* Status & Error Alert Banners */
 .alert {
   padding: 0.75rem 1rem;
   border-radius: 8px;
@@ -353,7 +358,7 @@ textarea:focus {
   border-color: #a3cfbb;
 }
 
-/* Listings Grid & Cards */
+/* Listings Grid, Cards & Status Badges (used by `statusBadgeClass()` in `api.js`) */
 .listings-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -514,7 +519,7 @@ textarea:focus {
   margin: 0 0 0.25rem;
 }
 
-/* Auth Page */
+/* Auth Page Layout & Tabs */
 .auth-layout {
   display: grid;
   grid-template-columns: 1.25fr 0.9fr;
@@ -612,7 +617,7 @@ code {
   font-size: 0.84rem;
 }
 
-/* Dashboard */
+/* Dashboard Drawers & Inline Edit Forms */
 .dashboard-banner {
   display: flex;
   align-items: center;
@@ -680,7 +685,7 @@ code {
   margin: 0;
 }
 
-/* Mobile Responsive Layout */
+/* Built-in CSS `@media` rule: stacks multi-column grids into a single column on phones (<=600px wide). */
 @media (max-width: 600px) {
   .header-inner {
     flex-direction: column;
