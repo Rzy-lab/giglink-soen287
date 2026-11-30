@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Dashboard — GigLink</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="/" class="brand">GigLink</a>
+        <span class="brand-pill">14-Day Response Guarantee</span>
+      </div>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Public Board</a>
+        <a href="/dashboard" id="nav-dashboard" class="nav-link active">My Dashboard</a>
+        <span id="nav-user-badge" class="nav-user hidden"></span>
+        <a href="/auth" id="nav-auth-link" class="btn btn-primary btn-sm hidden">Sign In / Register</a>
+        <button type="button" id="nav-logout-btn" class="btn btn-outline-light btn-sm hidden">Log Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="dashboard-banner" aria-labelledby="dashboard-heading">
+      <div>
+        <h1 id="dashboard-heading">Dashboard</h1>
+        <p id="dashboard-subtitle" class="muted-text">Verifying your session...</p>
+      </div>
+      <a href="/" class="btn btn-outline">Browse Public Board</a>
+    </section>
+
+    <div id="dashboard-message" class="alert hidden" role="alert"></div>
+
+    <section id="employer-section" class="hidden" aria-label="Employer management area">
+      <div class="dashboard-card">
+        <h2 id="listing-form-title">Post a New Job or Gig</h2>
+        <p class="muted-text">Remember: unanswered applications older than 14 days automatically expire the listing.</p>
+
+        <div id="listing-form-error" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="listing-form" novalidate>
+          <input type="hidden" id="listing-edit-id">
+
+          <div class="form-row-two">
+            <div class="form-group">
+              <label for="lst-title">Position Title</label>
+              <input type="text" id="lst-title" required minlength="3" maxlength="100" placeholder="e.g., Campus Coffee Cart Barista">
+            </div>
+
+            <div class="form-group">
+              <label for="lst-pay">Compensation / Pay</label>
+              <input type="text" id="lst-pay" required minlength="2" maxlength="60" placeholder="e.g., $20/hr or $120 flat">
+            </div>
+          </div>
+
+          <div class="form-row-three">
+            <div class="form-group">
+              <label for="lst-type">Listing Type</label>
+              <select id="lst-type">
+                <option value="job">Regular Job</option>
+                <option value="gig">Short-Term Gig (Bounty)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="lst-category">Category</label>
+              <select id="lst-category">
+                <option value="Full-Time">Full-Time</option>
+                <option value="Part-Time">Part-Time</option>
+                <option value="Casual">Casual</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="lst-location">Location</label>
+              <input type="text" id="lst-location" required minlength="2" maxlength="100" placeholder="e.g., SGW Campus / Downtown">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="lst-description">Description &amp; Requirements</label>
+            <textarea id="lst-description" rows="4" required minlength="10" maxlength="1500" placeholder="Describe the responsibilities, hours, and expectations (10-1500 chars)..."></textarea>
+          </div>
+
+          <div class="form-group checkbox-row">
+            <input type="checkbox" id="lst-student-friendly">
+            <label for="lst-student-friendly">Mark as Student-Friendly (flexible around university classes)</label>
+          </div>
+
+          <div class="button-row">
+            <button type="submit" id="lst-submit-btn" class="btn btn-primary">Publish Listing</button>
+            <button type="button" id="lst-cancel-edit-btn" class="btn btn-outline hidden">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <section class="section-block" aria-labelledby="my-listings-heading">
+        <h2 id="my-listings-heading">My Posted Listings</h2>
+        <div id="employer-listings-list" class="stack-list"></div>
+      </section>
+    </section>
+
+    <section id="seeker-section" class="hidden" aria-label="Job seeker applications area">
+      <section class="section-block" aria-labelledby="my-apps-heading">
+        <h2 id="my-apps-heading">My Submitted Applications</h2>
+        <div id="seeker-applications-list" class="stack-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>GigLink · Montreal Student &amp; Local Job Marketplace · SOEN 287 Solo-Founder MVP</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
