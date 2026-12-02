@@ -29,6 +29,19 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
+// Helper: builds an `<a href="mailto:...">` button pre-filled with URL-encoded subject and greeting text.
+function createMailtoLink(toEmail, subject, bodyText, label) {
+  // `encodeURIComponent` = built-in JS command safely encoding spaces/punctuation for `mailto:` URLs.
+  const encodedSubject = encodeURIComponent(subject);
+  const encodedBody = encodeURIComponent(bodyText);
+  const link = createEl("a", "btn btn-primary btn-sm", label);
+  link.setAttribute(
+    "href",
+    `mailto:${toEmail}?subject=${encodedSubject}&body=${encodedBody}`
+  );
+  return link;
+}
+
 // ============================================================================
 // Part 1: Employer Dashboard (Create/Edit/Close/Delete Listings & Respond to Applicants)
 // ============================================================================
@@ -107,9 +120,10 @@ function initEmployerDashboard() {
 
   cancelEditBtn.addEventListener("click", resetListingForm);
 
-  // Fetches applicants for `listingId` (`GET /api/listings/<id>/applications`) and renders response buttons.
-  async function renderApplicantsInto(drawerEl, listingId) {
+  // Fetches applicants for `listing.id` (`GET /api/listings/<id>/applications`) and renders response buttons.
+  async function renderApplicantsInto(drawerEl, listing) {
     // `drawerEl` = custom container `<div>` inside the listing card; `apps` = custom array of applicant objects.
+    const listingId = listing.id;
     drawerEl.replaceChildren();
     drawerEl.appendChild(createEl("p", "muted-text", "Loading applicants..."));
 
@@ -174,6 +188,26 @@ function initEmployerDashboard() {
             })
           );
         });
+
+        // Once status is `"interview"` or `"accepted"`, show direct "Email Applicant" + "Copy Email" contact buttons:
+        if (app.status === "interview" || app.status === "accepted") {
+          actions.appendChild(
+            createMailtoLink(
+              app.contact_email,
+              `GigLink ${app.status}: ${listing.title}`,
+              `Hi ${app.seeker_name},\n\nThanks for applying to "${listing.title}" on GigLink! Let's connect regarding next steps.\n`,
+              `Email ${app.seeker_name}`
+            )
+          );
+          actions.appendChild(
+            createButton("Copy Email", "btn btn-outline btn-sm", async () => {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(app.contact_email);
+              }
+              showMessage("dashboard-message", `Copied ${app.contact_email} to clipboard.`, false);
+            })
+          );
+        }
 
         box.appendChild(actions);
         drawerEl.appendChild(box);
@@ -258,7 +292,7 @@ function initEmployerDashboard() {
           createButton("View Applicants", "btn btn-primary btn-sm", async () => {
             if (drawer.classList.contains("hidden")) {
               drawer.classList.remove("hidden");
-              await renderApplicantsInto(drawer, listing.id);
+              await renderApplicantsInto(drawer, listing);
             } else {
               drawer.classList.add("hidden");
             }
@@ -316,7 +350,7 @@ function initEmployerDashboard() {
 
         if (expandedListingId && expandedListingId === listing.id) {
           drawer.classList.remove("hidden");
-          renderApplicantsInto(drawer, listing.id);
+          renderApplicantsInto(drawer, listing);
         }
       });
     } catch (err) {
@@ -440,10 +474,35 @@ function initSeekerDashboard() {
           )
         );
         card.appendChild(createEl("p", "card-meta", `Availability: ${app.availability}`));
+        if (app.employer_email) {
+          card.appendChild(
+            createEl("p", "card-meta", `Employer Direct Email: ${app.employer_email}`)
+          );
+        }
         card.appendChild(createEl("p", "card-desc", app.pitch));
 
         const editBox = createEl("div", "inline-edit-box hidden");
         const btnRow = createEl("div", "button-row");
+
+        // Once invited to interview or accepted, give the seeker direct "Email Employer" + "Copy Email" buttons too:
+        if ((app.status === "interview" || app.status === "accepted") && app.employer_email) {
+          btnRow.appendChild(
+            createMailtoLink(
+              app.employer_email,
+              `Re: ${app.listing_title} (GigLink)`,
+              `Hi ${app.employer_name},\n\nThank you for the ${app.status} update on "${app.listing_title}"! Here is my availability to connect:\n`,
+              "Email Employer"
+            )
+          );
+          btnRow.appendChild(
+            createButton("Copy Employer Email", "btn btn-outline btn-sm", async () => {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(app.employer_email);
+              }
+              showMessage("dashboard-message", `Copied ${app.employer_email} to clipboard.`, false);
+            })
+          );
+        }
 
         // Seekers can edit their application ONLY while `app.status === "pending"`:
         if (app.status === "pending") {

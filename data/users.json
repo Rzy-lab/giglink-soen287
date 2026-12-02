@@ -3,32 +3,32 @@
     "id": "usr_emp_1",
     "name": "Concordia Student Events",
     "email": "events@concordia.ca",
-    "password_hash": "$2b$12$v4.d0t93lJCOhl3YK2Q20OHS5tWnso.vLpfDbm9GO2vMXVNN3/.zO",
+    "password_hash": "$2b$12$oeM1Sya.H0aB3EhHn5gACeFvCjoEC4p5Ih21jXj3BxG/zzUhPudhm",
     "role": "employer",
-    "created_at": "2026-10-31T08:54:33.987553+00:00"
+    "created_at": "2026-11-02T16:20:36.279298+00:00"
   },
   {
     "id": "usr_emp_2",
     "name": "Montreal Weekend Movers",
     "email": "jobs@mtlmovers.ca",
-    "password_hash": "$2b$12$QtDSEtAlvxgn991XhJOKF.8.es34umMKIGcJNHRiUr/jEUuP.4MEa",
+    "password_hash": "$2b$12$eKb66DzCzmGb6bFllgaLGOSY2B7DLwVPcRjgH9iV0kUBp25c/Lku2",
     "role": "employer",
-    "created_at": "2026-11-05T08:54:33.987553+00:00"
+    "created_at": "2026-11-07T16:20:36.279298+00:00"
   },
   {
     "id": "usr_seek_1",
     "name": "Alex Tremblay",
     "email": "alex@concordia.ca",
-    "password_hash": "$2b$12$oBJ1aFTqteaoMj7XiVRKRunD1EnIBX8cCyyL.mr/JPYRZQ5fuQ9.m",
+    "password_hash": "$2b$12$lGXcjEiybepWX969QCKTnemKnZjaqrOQouN0qGFNhVHWMOIVUCWem",
     "role": "seeker",
-    "created_at": "2026-11-10T08:54:33.987553+00:00"
+    "created_at": "2026-11-12T16:20:36.279298+00:00"
   },
   {
     "id": "usr_seek_2",
     "name": "Maya Patel",
     "email": "maya@concordia.ca",
-    "password_hash": "$2b$12$FeROWN3N8RNt3g1BmjE.SeXGcRjsMdG/4YC1IUhr0LlDulqitIkF6",
+    "password_hash": "$2b$12$OTvzSz/2Hj48SHcXLapueeM4QrKxaVXrVgvz9USj4urNph4k6KQg.",
     "role": "seeker",
-    "created_at": "2026-11-12T08:54:33.987553+00:00"
+    "created_at": "2026-11-14T16:20:36.279298+00:00"
   }
 ]

@@ -73,6 +73,7 @@ def get_my_applications():
     user = session["user"]
     listings = enforce_two_week_rule()
     applications = read_json("applications.json")
+    users = read_json("users.json")
 
     # Custom vars: `mine` (seeker's own apps), `app` (loop var), `parent` (matching listing dict), `enriched` (merged copy).
     mine = []
@@ -85,6 +86,14 @@ def get_my_applications():
             enriched["listing_status"] = parent.get("status", "closed")
             enriched["pay"] = parent.get("pay", "")
             enriched["location"] = parent.get("location", "")
+
+            # Share `employer_email` with the seeker ONLY once status is `"interview"` or `"accepted"`:
+            employer_email = None
+            if app.get("status") in ("interview", "accepted"):
+                employer_user = find_by_id(users, parent.get("employer_id"))
+                if employer_user:
+                    employer_email = employer_user.get("email")
+            enriched["employer_email"] = employer_email
             mine.append(enriched)
 
     mine.sort(key=_get_applied_at, reverse=True)
