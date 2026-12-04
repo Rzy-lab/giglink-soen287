@@ -1,7 +1,8 @@
 # GigLink — Verified Student Gigs & Anti-Ghost-Job Marketplace
 
 **Course:** SOEN 287 — Web Programming (Fall 2026 Solo-Founder MVP)  
-**Project Title:** GigLink
+**Project Title:** GigLink  
+**Team Member:** Serge Bodigian (40320254)
 
 GigLink is a job and student-gig marketplace built around a core accountability rule: **employers must respond to pending applicants (interview, accept, or reject) within 14 days, or their listing automatically expires off the public board.**
 
